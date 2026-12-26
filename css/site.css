@@ -120,7 +120,7 @@ dialog figure{width:100%;height:100dvh;display:grid;grid-template-rows:minmax(0,
 .drifter{grid-template-columns:1fr;padding:14vh var(--g) 18vh}.fan{height:118vw}.drifter h2{font-size:17vw}
 .b1 h2{top:12vh;font-size:min(15vw,7.4vh)}.seal{right:50%;translate:50% -42%;height:auto;width:min(86vw,42vh)}.band{width:min(96vw,48vh);left:0;right:0;margin:auto;bottom:10vh}
 .b2{grid-template-columns:1fr;grid-template-rows:1.2fr .8fr}.brands .b2>p{color:#13202a}.b2 div:first-child img{height:auto;width:78%}
-.b3 img{height:auto;width:112vw}
+.b3 img{height:auto;width:94vw;justify-self:center}
 .b4{grid-template-columns:1fr;grid-template-rows:1.3fr 1fr}.b4>img{height:100%}.b4>div{height:100%;grid-template:1fr/1fr 1fr}.b4 div img{height:100%}.b4 div img:last-child{object-position:12% 50%}.brands .b4>p{bottom:calc(43.5% + 14px)}
 .b5{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.brands .b5>p{bottom:calc(50% + 14px)}.b5 figure:last-of-type img{width:125%}
 .said{padding-top:16vh}.lit{font-size:11.5vw}.said>div{grid-template-columns:1fr;gap:9vh}
