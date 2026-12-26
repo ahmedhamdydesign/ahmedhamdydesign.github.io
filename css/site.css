@@ -100,7 +100,7 @@ svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-wi
 .said>div{display:grid;grid-template-columns:1fr 1fr;gap:6vw;margin-top:14vh}.said figure blockquote{font-size:1.35em;line-height:1.42}
 .end{position:relative;z-index:1;background:#04506f}
 .sky{position:relative;overflow:hidden;height:max(101vw,118svh);background:#a9d8ee}.sky>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
-.live .sky canvas{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.live .sky canvas{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity .5s}.live .end.on canvas{opacity:1}
 .ask{position:absolute;z-index:2;left:var(--g);top:12vh;color:#06303f;max-width:min(37em,56vw)}.ask p{margin:1.2em 0 1.5em;font-size:1.15em;max-width:29em;font-weight:500}.ask h2{font-size:clamp(3.4rem,9.4vw,10rem)}.ask .small{font-size:1em;margin-bottom:0}
 .legal{padding:26px var(--g) 34px;font-size:1rem}.legal a{padding:10px 0;white-space:nowrap}
 
