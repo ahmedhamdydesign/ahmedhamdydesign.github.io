@@ -51,7 +51,7 @@ export class World {
     gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   }
-  async load(name, url) { const i = new Image(); i.src = url; await i.decode(); this.put(name, i); }
+  async load(name, url) { for (let n = 0; ; n++) try { const i = new Image(); i.src = n ? `${url}?${n}` : url; await i.decode(); return this.put(name, i); } catch (e) { if (n > 1) throw e; await new Promise(r => setTimeout(r, 700 * (n + 1))); } }
   quad(name, x, y, w, h, o = {}) {
     const { gl, u } = this; if (!this.tex[name]) return;
     gl.bindTexture(gl.TEXTURE_2D, this.tex[name]);

@@ -2,7 +2,10 @@ import { World, clamp, lerp, seg, ease } from './world.js';
 import { Book } from './book.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement;
 const data = JSON.parse($('#data').textContent), S = data.scenes, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const pic = async u => { const i = new Image(); i.src = u; await i.decode(); return i; };
+const nap = ms => new Promise(r => setTimeout(r, ms));
+// a dropped connection must not leave a hole in the page, so every picture gets three tries
+const again = async f => { for (let n = 0; ; n++) try { return await f(n); } catch (e) { if (n > 1) throw e; await nap(700 * (n + 1)); } };
+const pic = u => again(async n => { const i = new Image(); i.src = n ? `${u}?${n}` : u; await i.decode(); return i; });
 
 /* ---------- full-size view (works in every mode) ---------- */
 {
@@ -39,7 +42,9 @@ async function start() {
   const small = innerWidth < 900, world = new World($('#world')), pre = 'assets/world/';
   const get = (w, k) => Promise.all([w.load(k + '-bg', `${pre}${k}-bg.webp`), ...Object.keys(S[k].layers).map(n => w.load(`${k}-${n}`, `${pre}${k}-${n}.webp`))]);
   await Promise.all([get(world, 'reef'), document.fonts.load('100px Caprasimo'), document.fonts.load('17px Figtree')]);
-  root.classList.add('live'); world.size();
+  // on a slow line people may have scrolled already: keep them in the section they are reading
+  const at = scrollY > 40 ? $$('section, footer').filter(e => e.getBoundingClientRect().top < innerHeight * .5).pop() : null;
+  root.classList.add('live'); world.size(); if (at) scrollTo({ top: at.getBoundingClientRect().top + scrollY, behavior: 'instant' });
 
   /* the name, swimming between the layers */
   let ntex = null;
@@ -63,7 +68,9 @@ async function start() {
   const secs = {}; for (const k of ['dive', 'paint', 'book', 'people', 'rough', 'covers', 'drifter', 'brands', 'said', 'end']) secs[k] = { el: $('.' + k) };
   const measure = () => { for (const k in secs) { const r = secs[k].el.getBoundingClientRect(); secs[k].top = r.top + scrollY; secs[k].h = r.height; } };
   const P = k => clamp((scrollY - secs[k].top) / (secs[k].h - innerHeight)), seen = k => scrollY + innerHeight > secs[k].top && scrollY < secs[k].top + secs[k].h, thru = k => clamp((scrollY + innerHeight - secs[k].top) / (secs[k].h + innerHeight));
-  const ready = { reef: 1 }; for (const k of ['shore', 'beach', 'cave']) get(world, k).then(() => { ready[k] = 1; });
+  const ready = { reef: 1 }, rest = ['shore', 'beach', 'cave'];
+  $$('.vol img, .sky > img').forEach(i => { i.loading = 'eager'; });
+  const scenes = (async () => { for (const k of rest) await get(world, k).then(() => { ready[k] = 1; }).catch(() => {}); })();
 
   /* ---------- 1. the dive ---------- */
   const vert2 = () => world.W / world.H < 1.05;
@@ -87,7 +94,7 @@ async function start() {
       if (k === 'cave') for (const b of bub) { const r = (8 + b.r) * world.dpr * 1.5; world.quad('spark', (b.x + Math.sin(t * .3 + b.p) * .02) * world.W, ((b.y - t * b.s * .3) % 1 + 1) % 1 * world.H, r, r, { alpha: (.25 + .55 * Math.sin(t * 1.6 + b.p) ** 2) * (clip ? 0 : 1) }); }
     });
     title.style.opacity = clamp(1 - p * 16) * dark; title.style.transform = `translate3d(0,${-p * 900}px,0)`; cue.style.opacity = clamp(1 - p * 30);
-    [[.3, vert2() ? .375 : .455], [.56, .705], [.81, 1.2]].forEach(([a, b], i) => { const o = seg(p, a, a + .035) * (1 - seg(p, b, b + .03)); caps[i].style.opacity = o; caps[i].style.transform = `translate3d(0,${(1 - seg(p, a, a + .05)) * 70}px,0)`; });
+    [[.3, vert2() ? .375 : .455], [.56, .705], [.81, 1.2]].forEach(([a, b], i) => { const o = seg(p, a, a + .035) * (1 - seg(p, b, b + .03)) * (ready[rest[i]] || 0); caps[i].style.opacity = o; caps[i].style.transform = `translate3d(0,${(1 - seg(p, a, a + .05)) * 70}px,0)`; });
   };
 
   /* ---------- 2. pencil to paint ---------- */
@@ -143,7 +150,7 @@ async function start() {
   const lit = $('.lit'); lit.innerHTML = lit.textContent.split(' ').map(w => `<span>${w}</span>`).join(' '); const words = $$('span', lit);
 
   /* ---------- 6. the last wave ---------- */
-  let surf = null; const wave = async () => { if (surf) return; surf = 1; const w = new World($('#surf')); await get(w, 'surf'); w.size(); surf = w; S.surf.dim = 0; };
+  let surf = null; const wave = async () => { if (surf) return; surf = 1; const w = new World($('#surf')); await get(w, 'surf'); w.size(); surf = w; S.surf.dim = 0; $('.end').classList.add('on'); };
 
   const fit = () => { world.size(); if (book && book !== 1) book.size(); if (surf && surf !== 1) surf.size(); measure(); size4(); };
   let wide = innerWidth; addEventListener('resize', () => { fit(); if (innerWidth !== wide) { wide = innerWidth; name(); } }); measure(); size4(); addEventListener('load', fit); setTimeout(fit, 1500);
@@ -151,6 +158,8 @@ async function start() {
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const id = a.getAttribute('href').slice(1), el = document.getElementById(id); if (!el) return; e.preventDefault(); measure(); const k = Object.keys(secs).find(s => secs[s].el === el); scrollTo({ top: id === 'top' ? 0 : (k ? secs[k].top : el.offsetTop) + (id === 'paint' ? innerHeight * .75 : id === 'people' ? innerHeight * .15 : 2), behavior: 'auto' }); history.replaceState(null, '', '#' + id); });
 
   let sp = P('dive'), pp2 = P('people'), on = true; const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; if (e.target === bk) openBook().catch(() => {}); else wave().catch(() => {}); }), { rootMargin: '250% 0px' }); io.observe(bk); io.observe($('.end'));
+  // then fetch the rest in the order people scroll, so nothing is still loading when they arrive
+  scenes.then(async () => { $$('img[loading=lazy]').forEach(i => { i.loading = 'eager'; }); await nap(300); await openBook().catch(() => {}); await wave().catch(() => {}); });
   const frame = ms => {
     requestAnimationFrame(frame); const t = ms / 1000; m.x = lerp(m.x, m.tx, .06); m.y = lerp(m.y, m.ty, .06);
     if (seen('dive')) { sp = lerp(sp, P('dive'), .14); dive(t, sp); } else sp = P('dive');
