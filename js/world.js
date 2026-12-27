@@ -1,4 +1,4 @@
-/* Living paintings. Every layer is cut from the original artwork; nothing is redrawn. */
+/* Living paintings. Each painting is shown whole; only the camera, the light and the bubbles move. */
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const ease = t => t * t * (3 - 2 * t);
@@ -17,12 +17,10 @@ float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(
 void main(){ vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y); float cov=1.,ring=0.;
  if(uClip.z>=0.){ float d=length(px-uClip.xy)-uClip.z; cov=1.-smoothstep(-1.,1.,d); ring=smoothstep(-9.*uDpr,-8.*uDpr,d)*step(uClip.z*.0+1.,uClip.z); if(cov<=0.)discard; }
  vec2 uv=v; vec4 c;
- if(uMode<.5){ vec2 q=(v-vec2(.5,.45))*vec2(1.,.9); float near=smoothstep(.16,.62,length(q));
-  uv-=uMouse*vec2(.011,.014)*near; uv=(uv-.5)*(1.-.0+.0)+.5;
-  uv+=uWave*vec2(sin(v.y*26.+uTime*1.1)+sin(v.y*11.-uTime*.7),cos(v.x*21.+uTime*.9))*.0011;
+ if(uMode<.5){  uv+=uWave*vec2(sin(v.y*26.+uTime*1.1)+sin(v.y*11.-uTime*.7),cos(v.x*21.+uTime*.9))*.0011;
   uv=clamp(uv,.002,.998); c=vec4(texture(t,uv).rgb,1.);
   if(uRays>0.){ vec2 s=px/uRes-vec2(.52,-.35); float an=atan(s.x,s.y); float r=n1(an*17.+uTime*.16)*n1(an*31.-uTime*.23); r=smoothstep(.2,.85,r)*exp(-length(s)*1.15); c.rgb+=vec3(.55,.95,.9)*r*uRays; }
-  vec2 g=px/uRes-.5; c.rgb*=1.-dot(g,g)*.55; c.rgb*=1.-smoothstep(.55,1.05,px.y/uRes.y)*.42*uDim; }
+  vec2 g=px/uRes-.5; c.rgb*=1.-dot(g,g)*.18; c.rgb*=1.-smoothstep(.55,1.05,px.y/uRes.y)*.34*uDim; }
  else { if(uMode>1.5)uv.x+=sin(v.y*14.+uTime*1.4)*.0016; c=texture(t,uv); c*=uAlpha; }
  c.rgb=mix(c.rgb,vec3(1.,.96,.86)*c.a,ring*(uMode<.5?1.:0.)); o=c*cov; }`;
 
@@ -61,7 +59,7 @@ export class World {
   /* s: scene {key,size,layers,wave,rays,dim}. v: {zoom,fx,fy,clip,mid} in painting pixels. */
   scene(s, v, t, m) {
     const { gl, u, W, H } = this, [w, h] = s.size, k = Math.max(W / w, H / h) * 1.045 * v.zoom;
-    const ox = clamp(W / 2 - v.fx * k, W - w * k, 0), oy = clamp(H / 2 - v.fy * k, H - h * k, 0);
+    const ox = clamp(W / 2 - v.fx * k - m.x * W * .008, W - w * k, 0), oy = clamp(H / 2 - v.fy * k - m.y * H * .008, H - h * k, 0);
     gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uMouse, m.x, m.y); gl.uniform1f(u.uTime, t); gl.uniform1f(u.uWave, s.wave || 0); gl.uniform1f(u.uRays, s.rays || 0); gl.uniform1f(u.uDim, s.dim ?? 1); gl.uniform1f(u.uDpr, this.dpr);
     gl.uniform3f(u.uClip, ...(v.clip || [0, 0, -1]));
     this.quad(s.key + '-bg', ox, oy, w * k, h * k, { mode: 0 });

@@ -18,29 +18,10 @@ const pic = u => again(async n => { const i = new Image(); i.src = n ? `${u}?${n
   let x = null; box.addEventListener('touchstart', e => { x = e.touches[0].clientX; }, { passive: true }); box.addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - x; if (Math.abs(d) > 45) open(n + (d < 0 ? 1 : -1)); }, { passive: true });
 }
 
-/* ---------- what each cut-out does ---------- */
-const sway = (ax, ay, r, sp, ph = 0) => t => ({ x: Math.sin(t * sp + ph) * ax, y: Math.cos(t * sp * .83 + ph) * ay, r: Math.sin(t * sp * .6 + ph) * r });
-const tall = () => innerWidth / innerHeight < 1.05, low = f => t => { const o = f(t); if (tall()) o.y += 62; return o; };
-S.reef.act = {
-  dol: { d: 1.1, bend: .10, sp: 3.2, f: (t, p) => ({ x: Math.sin(t * .5) * 12 + p * 330, y: Math.cos(t * .5) * 8 - p * 90, r: Math.sin(t * .5) * .05 }) },
-  dol2: { d: .8, bend: .05, sp: 3.4, f: (t, p) => ({ x: Math.sin(t * .45 + 1) * 10 + p * 220, y: Math.cos(t * .5 + 1) * 8 - p * 60, r: .04 * Math.sin(t * .5) }) },
-  jelly: { d: .5, bend: .02, sp: 2, f: t => ({ x: Math.sin(t * .4) * 5 - (tall() ? 190 : 0), y: Math.sin(t * .9) * 11, r: Math.sin(t * .4) * .05 }) },
-  diver: { d: 2.2, bend: .03, sp: 2.4, f: (t, p) => ({ x: Math.sin(t * .6) * 6 + p * 110, y: Math.cos(t * .7) * 8 - p * 40, r: Math.sin(t * .6) * .025 }) },
-  girl: { d: 2.6, bend: .035, sp: 2.8, f: (t, p) => ({ x: Math.sin(t * .6 + 1) * 7 + p * 130, y: Math.cos(t * .7 + 1) * 9 - p * 60, r: Math.sin(t * .7 + 1) * .035 }) },
-  turtle: { d: 2.4, bend: .03, sp: 2.2, f: (t, p) => ({ x: -p * 160 + Math.sin(t * .4) * 5, y: Math.sin(t * .8) * 5 - p * 40, r: Math.sin(t * .8) * .03 }) },
-  b1: { d: 1.4, bend: .06, sp: 6, f: sway(16, 6, .06, .5) }, b2: { d: 1.8, bend: .06, sp: 6, f: sway(18, 6, .06, .45, 2) },
-  c1: { d: 1.9, bend: .1, sp: 8, f: low(sway(20, 5, .08, .7, 1)) }, c2: { d: 2, bend: .1, sp: 8, f: low(sway(22, 5, .08, .62, 3)) },
-  y1: { d: 1.5, bend: .07, sp: 7, f: sway(24, 6, .06, .5, 4) }, y2: { d: 1.6, bend: .07, sp: 7, f: sway(24, 6, .06, .5, 5) }
-};
-S.shore.act = { diver: { d: .35, f: t => ({ y: Math.sin(t * 1.3) * 1.1 }) } };
-S.beach.act = { parrot: { d: 2, bend: .035, sp: 9, f: (t, p) => ({ x: Math.sin(t * .7) * 22 - p * 60, y: Math.cos(t * 1.1) * 16 - p * 40, r: Math.sin(t * .7) * .08 }) }, turtle: { d: 1.2, f: (t, p) => ({ x: -p * 46, r: Math.sin(t * 2) * .012 }) }, girl: { d: .35, f: t => ({ y: Math.sin(t * 1.5) * 1.2 }) }, boy: { d: .3, f: t => ({ y: Math.sin(t * 1.5 + 1) * 1 }) } };
-S.cave.act = { boy: { d: .4 }, girl: { d: .3 } };
-S.surf.act = { dad: { d: .8, f: t => ({ x: Math.sin(t * .7) * 16, y: Math.sin(t * 1.4) * 9, r: Math.sin(t * 1.4 + .6) * .035 }) }, girl: { d: 2.2, f: t => ({ x: Math.sin(t * .7 + 1) * 12, y: Math.sin(t * 1.4 + 1.4) * 11, r: Math.sin(t * 1.4 + 2) * .05 }) } };
-
 async function start() {
   if (still) return;
   const small = innerWidth < 900, world = new World($('#world')), pre = 'assets/world/';
-  const get = (w, k) => Promise.all([w.load(k + '-bg', `${pre}${k}-bg.webp`), ...Object.keys(S[k].layers).map(n => w.load(`${k}-${n}`, `${pre}${k}-${n}.webp`))]);
+  const get = (w, k) => w.load(k + '-bg', `${pre}whole-${k}.webp`);
   await Promise.all([get(world, 'reef'), document.fonts.load('100px Caprasimo'), document.fonts.load('17px Figtree')]);
   // on a slow line people may have scrolled already: keep them in the section they are reading
   const at = scrollY > 40 ? $$('section, footer').filter(e => e.getBoundingClientRect().top < innerHeight * .5).pop() : null;
@@ -60,7 +41,7 @@ async function start() {
   /* bubbles */
   { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 14, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,.04)'); g.addColorStop(.85, 'rgba(220,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.ellipse(22, 20, 6, 4, -.7, 0, 7); x.fill(); world.put('bub', c);
     const s = document.createElement('canvas'); s.width = s.height = 64; const y = s.getContext('2d'), k = y.createRadialGradient(32, 32, 0, 32, 32, 32); k.addColorStop(0, 'rgba(255,240,190,1)'); k.addColorStop(.25, 'rgba(255,214,120,.5)'); k.addColorStop(1, 'rgba(255,200,80,0)'); y.fillStyle = k; y.fillRect(0, 0, 64, 64); world.put('spark', s); }
-  const bub = Array.from({ length: small ? 26 : 54 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 3 + Math.random() ** 3 * 26, s: .03 + Math.random() * .07, p: i }));
+  const bub = Array.from({ length: small ? 12 : 22 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 3 + Math.random() ** 3 * 26, s: .03 + Math.random() * .07, p: i }));
 
   /* pointer and tilt */
   const m = { x: 0, y: 0, tx: 0, ty: 0 }; addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; m.tx = e.clientX / innerWidth * 2 - 1; m.ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
@@ -69,29 +50,29 @@ async function start() {
   const measure = () => { for (const k in secs) { const r = secs[k].el.getBoundingClientRect(); secs[k].top = r.top + scrollY; secs[k].h = r.height; } };
   const P = k => clamp((scrollY - secs[k].top) / (secs[k].h - innerHeight)), seen = k => scrollY + innerHeight > secs[k].top && scrollY < secs[k].top + secs[k].h, thru = k => clamp((scrollY + innerHeight - secs[k].top) / (secs[k].h + innerHeight));
   const ready = { reef: 1 }, rest = ['shore', 'beach', 'cave'];
-  $$('.vol img, .sky > img').forEach(i => { i.loading = 'eager'; });
+  $$('.vol img').forEach(i => { i.loading = 'eager'; });
   const scenes = (async () => { for (const k of rest) await get(world, k).then(() => { ready[k] = 1; }).catch(() => {}); })();
 
   /* ---------- 1. the dive ---------- */
   const vert2 = () => world.W / world.H < 1.05;
   const caps = $$('.dive .shot h2'), title = $('.title'), cue = $('.cue'), born = performance.now();
   // [scene, from, to, iris start in the picture before it, focus x start>end, focus y, narrow focus x start>end]
-  const cuts = [['reef', 0, .27, null, [800, 860], 405, [440, 560]], ['shore', .22, .53, [545, 285], [800, 800], 405, [540, 1090]], ['beach', .47, .78, [945, 385], [800, 800], 405, [400, 640]], ['cave', .72, 1, [1085, 505], [800, 800], 405, [690, 1000]]];
+  const cuts = [['reef', 0, .27, null, [800, 860], 405, [440, 540]], ['shore', .22, .53, [545, 285], [800, 800], 405, [540, 1090]], ['beach', .47, .78, [945, 385], [800, 800], 405, [400, 640]], ['cave', .72, 1, [975, 318], [800, 800], 405, [690, 1000]]];
   const dive = (t, p) => {
     const vert = world.W / world.H < 1.05, dark = ease(clamp((performance.now() - born) / 1900)); let spot = null;
     cuts.forEach(([k, a, b, hole, fx, fy, nx], i) => {
       if (!ready[k]) return; const next = cuts[i + 1], grow = i ? clamp((p - a) / .085) : 1; if (i && grow <= 0) return;
       const nextIn = next && ready[next[0]] ? clamp((p - next[1]) / .085) : 0; if (nextIn >= 1) return;
       const q = clamp((p - a) / (b - a)), F = vert ? nx : fx;
-      let zoom = i ? lerp(1.32, 1, ease(grow)) : lerp(1.5, 1, dark) + p * .35, X = lerp(F[0], F[1], vert && i ? seg(q, .54, .82) : ease(q)), Y = fy;
-      if (vert && !i) { zoom *= 1.2; Y = lerp(0, 405, ease(clamp(p / .2))); }
-      if (next) { const e = ease(clamp((p - next[1] + .035) / .12)); zoom += e * .5; X = lerp(X, next[3][0], e * .7); Y = lerp(Y, next[3][1], e * .7); }
+      let zoom = i ? lerp(1.16, 1, ease(grow)) : lerp(1.22, 1, dark) + p * .3, X = lerp(F[0], F[1], vert && i ? seg(q, .54, .82) : ease(q)), Y = fy;
+      if (vert && !i) { zoom *= 1.12; S.reef.dim = lerp(2.5, .5, ease(clamp(p * 9))); Y = lerp(520, 405, ease(clamp(p / .2))); }
+      if (next) { const e = ease(clamp((p - next[1] + .035) / .12)); zoom += e * .38; X = lerp(X, next[3][0], e * .7); Y = lerp(Y, next[3][1], e * .7); }
       let clip = null; if (i && spot) { const [cx, cy] = spot(hole), R = Math.hypot(Math.max(cx, world.W - cx), Math.max(cy, world.H - cy)) * 1.03; clip = grow < 1 ? [cx, cy, Math.pow(grow, 1.7) * R] : null; if (clip) S[k]._c = clip; }
       const v = { zoom, fx: X, fy: Y, clip, p: q };
       if (!i) { v.mid = 1; v.text = () => { if (!ntex) return; const o = ntex, u = p * 9, up = (1 - dark) * world.H * .12 - u * world.H * .16, z = 1 + u * .16; world.quad('name', o.x - (z - 1) * o.w / 2 - m.x * world.W * .004, o.y + up - (z - 1) * o.h / 2, o.w * z, o.h * z, { mode: 2, alpha: dark * clamp(1.6 - u * .95) }); }; }
       spot = world.scene(S[k], v, t, m); S[k]._p = q;
       if (k === 'reef') for (const b of bub) { const y = ((b.y - t * b.s - p * b.r * .25) % 1 + 1) % 1, r = b.r * world.dpr; world.quad('bub', (b.x + Math.sin(t * .8 + b.p) * .008) * world.W - m.x * r * .9, y * (world.H + r * 2) - r, r, r, { alpha: .8 * dark }); }
-      if (k === 'cave') for (const b of bub) { const r = (8 + b.r) * world.dpr * 1.5; world.quad('spark', (b.x + Math.sin(t * .3 + b.p) * .02) * world.W, ((b.y - t * b.s * .3) % 1 + 1) % 1 * world.H, r, r, { alpha: (.25 + .55 * Math.sin(t * 1.6 + b.p) ** 2) * (clip ? 0 : 1) }); }
+      if (k === 'cave') for (const b of bub) { const r = (8 + b.r) * world.dpr * 1.5; world.quad('spark', (b.x + Math.sin(t * .3 + b.p) * .02) * world.W, ((b.y - t * b.s * .3) % 1 + 1) % 1 * world.H, r, r, { alpha: (.12 + .3 * Math.sin(t * 1.6 + b.p) ** 2) * (clip ? 0 : 1) }); }
     });
     title.style.opacity = clamp(1 - p * 16) * dark; title.style.transform = `translate3d(0,${-p * 900}px,0)`; cue.style.opacity = clamp(1 - p * 30);
     [[.3, vert2() ? .375 : .455], [.56, .705], [.81, 1.2]].forEach(([a, b], i) => { const o = seg(p, a, a + .035) * (1 - seg(p, b, b + .03)) * (ready[rest[i]] || 0); caps[i].style.opacity = o; caps[i].style.transform = `translate3d(0,${(1 - seg(p, a, a + .05)) * 70}px,0)`; });
@@ -142,24 +123,23 @@ async function start() {
   const parade = (p, t) => {
     const x = p * (ww - innerWidth), mid = x + innerWidth / 2; walk.style.transform = `translate3d(${-x}px,0,0)`; huge.style.transform = `translate3d(${lerp(innerWidth * .22, innerWidth - hw - innerWidth * .1, p)}px,0,0)`;
     let i = who.findIndex(w => w.x > mid); if (i < 0) i = who.length; const a = who[Math.max(0, i - 1)], b = who[Math.min(who.length - 1, i)], f = a === b ? 0 : clamp((mid - a.x) / (b.x - a.x)); pp.style.background = mix(a.c, b.c, seg(f, .3, .7));
-    who.forEach((w, j) => { if (Math.abs(w.x - mid) > innerWidth * 1.2) return; const s = x * .021 + j * 1.3 + t * .9; w.i.style.transform = `translate3d(0,${-Math.abs(Math.sin(s)) * 2.4}%,0) rotate(${Math.sin(s) * 2.6}deg)`; });
+    who.forEach((w, j) => { if (Math.abs(w.x - mid) > innerWidth * 1.2) return; const k = clamp((w.x - mid) / innerWidth, -1, 1); w.i.style.transform = `perspective(1500px) translate3d(0,${Math.sin(t * .8 + j * 1.7) * 5}px,${-Math.abs(k) * 90}px) rotateY(${k * -20 + m.x * 3}deg) rotateX(${-m.y * 2}deg) rotate(${Math.sin(j * 2.1) * 1.1}deg)`; });
   };
 
   /* ---------- 5. smaller scenes ---------- */
   const films = $$('.film'), vols = $$('.vol'), fan = $('.fan'), arts = $$('.brands article'), seal = $('.seal'), band = $('.band');
   const lit = $('.lit'); lit.innerHTML = lit.textContent.split(' ').map(w => `<span>${w}</span>`).join(' '); const words = $$('span', lit);
 
-  /* ---------- 6. the last wave ---------- */
-  let surf = null; const wave = async () => { if (surf) return; surf = 1; const w = new World($('#surf')); await get(w, 'surf'); w.size(); surf = w; S.surf.dim = 0; $('.end').classList.add('on'); };
+  const field = $('.field');
 
-  const fit = () => { world.size(); if (book && book !== 1) book.size(); if (surf && surf !== 1) surf.size(); measure(); size4(); };
+  const fit = () => { world.size(); if (book && book !== 1) book.size(); measure(); size4(); };
   let wide = innerWidth; addEventListener('resize', () => { fit(); if (innerWidth !== wide) { wide = innerWidth; name(); } }); measure(); size4(); addEventListener('load', fit); setTimeout(fit, 1500);
   if (location.hash) { const e = $(location.hash); if (e) e.scrollIntoView(); }
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const id = a.getAttribute('href').slice(1), el = document.getElementById(id); if (!el) return; e.preventDefault(); measure(); const k = Object.keys(secs).find(s => secs[s].el === el); scrollTo({ top: id === 'top' ? 0 : (k ? secs[k].top : el.offsetTop) + (id === 'paint' ? innerHeight * .75 : id === 'people' ? innerHeight * .15 : 2), behavior: 'auto' }); history.replaceState(null, '', '#' + id); });
 
-  let sp = P('dive'), pp2 = P('people'), on = true; const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; if (e.target === bk) openBook().catch(() => {}); else wave().catch(() => {}); }), { rootMargin: '250% 0px' }); io.observe(bk); io.observe($('.end'));
+  let sp = P('dive'), pp2 = P('people'), on = true; const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; openBook().catch(() => {}); }), { rootMargin: '250% 0px' }); io.observe(bk);
   // then fetch the rest in the order people scroll, so nothing is still loading when they arrive
-  scenes.then(async () => { $$('img[loading=lazy]').forEach(i => { i.loading = 'eager'; }); await nap(300); await openBook().catch(() => {}); await wave().catch(() => {}); });
+  scenes.then(async () => { $$('img[loading=lazy]').forEach(i => { i.loading = 'eager'; }); await nap(300); await openBook().catch(() => {}); });
   const frame = ms => {
     requestAnimationFrame(frame); const t = ms / 1000; m.x = lerp(m.x, m.tx, .06); m.y = lerp(m.y, m.ty, .06);
     if (seen('dive')) { sp = lerp(sp, P('dive'), .14); dive(t, sp); } else sp = P('dive');
@@ -171,7 +151,7 @@ async function start() {
     if (seen('drifter')) fan.style.setProperty('--f', seg(thru('drifter'), .16, .5));
     if (seen('brands')) { arts.forEach((a, i) => { const nx = arts[i + 1]; if (!nx) return; const k = clamp(1 - nx.getBoundingClientRect().top / innerHeight); a.style.transform = k > 0 && k < 1.01 ? `scale(${1 - k * .07})` : ''; a.style.filter = k > 0 ? `brightness(${1 - k * .45})` : ''; }); seal.style.transform = `perspective(1200px) rotateY(${m.x * 16}deg) rotateX(${-m.y * 13}deg) rotate(${lerp(-14, 0, seg(thru('brands'), 0, .16))}deg)`; band.style.transform = `translate3d(${lerp(-40, 0, seg(thru('brands'), .02, .17))}vw,0,0)`; }
     if (seen('said')) { const r = lit.getBoundingClientRect(), k = clamp((innerHeight * .86 - r.top) / (r.height + innerHeight * .28)) * words.length; words.forEach((w, i) => w.classList.toggle('on', i < k)); }
-    if (surf && surf !== 1 && seen('end')) surf.scene(S.surf, { zoom: 1, fx: innerWidth < 900 ? 760 : 640, fy: innerWidth < 900 ? 900 : 0 }, t, m);
+    if (seen('end')) field.style.transform = `scale(${lerp(1.14, 1, ease(clamp(thru('end') / .8)))})`;
   };
   requestAnimationFrame(frame);
 }
