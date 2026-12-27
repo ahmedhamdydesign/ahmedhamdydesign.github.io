@@ -1,15 +1,27 @@
 {
-  "name": "Ahmed Hamdy, Illustrator and Designer",
-  "short_name": "Ahmed Hamdy",
-  "description": "Hand-drawn picture books, covers and characters.",
-  "start_url": "/",
-  "scope": "/",
-  "display": "browser",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
-  "icons": [
-    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" },
-    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
-  ]
+ "name": "Ahmed Hamdy, Illustrator and Designer",
+ "short_name": "Ahmed Hamdy",
+ "description": "Picture books, book covers, characters and comics.",
+ "start_url": "/",
+ "scope": "/",
+ "display": "browser",
+ "background_color": "#ffffff",
+ "theme_color": "#ffffff",
+ "icons": [
+  {
+   "src": "favicon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  },
+  {
+   "src": "assets/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
 }
