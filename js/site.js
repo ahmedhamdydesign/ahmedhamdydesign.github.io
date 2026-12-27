@@ -46,7 +46,7 @@ async function start() {
   /* pointer and tilt */
   const m = { x: 0, y: 0, tx: 0, ty: 0 }; addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; m.tx = e.clientX / innerWidth * 2 - 1; m.ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
 
-  const secs = {}; for (const k of ['dive', 'paint', 'book', 'people', 'rough', 'covers', 'drifter', 'brands', 'said', 'end']) secs[k] = { el: $('.' + k) };
+  const secs = {}; for (const k of ['dive', 'tale', 'paint', 'book', 'people', 'rough', 'covers', 'drifter', 'brands', 'said', 'end']) secs[k] = { el: $('.' + k) };
   const measure = () => { for (const k in secs) { const r = secs[k].el.getBoundingClientRect(); secs[k].top = r.top + scrollY; secs[k].h = r.height; } };
   const P = k => clamp((scrollY - secs[k].top) / (secs[k].h - innerHeight)), seen = k => scrollY + innerHeight > secs[k].top && scrollY < secs[k].top + secs[k].h, thru = k => clamp((scrollY + innerHeight - secs[k].top) / (secs[k].h + innerHeight));
   const ready = { reef: 1 }, rest = ['shore', 'beach', 'cave'];
@@ -55,27 +55,32 @@ async function start() {
 
   /* ---------- 1. the dive ---------- */
   const vert2 = () => world.W / world.H < 1.05;
-  const caps = $$('.dive .shot h2'), title = $('.title'), cue = $('.cue'), born = performance.now();
+  const film = $('#world'), pins = { dive: $('.dive .pin'), tale: $('.tale .pin') }, wait1 = $('.tale .shot img'), praise = $('.praise'), caps = $$('.tale .shot h2'), title = $('.title'), cue = $('.cue'), born = performance.now();
   // [scene, from, to, iris start in the picture before it, focus x start>end, focus y, narrow focus x start>end]
-  const cuts = [['reef', 0, .27, null, [800, 860], 405, [440, 540]], ['shore', .22, .53, [545, 285], [800, 800], 405, [540, 1090]], ['beach', .47, .78, [945, 385], [800, 800], 405, [400, 640]], ['cave', .72, 1, [975, 318], [800, 800], 405, [690, 1000]]];
-  const dive = (t, p) => {
+  const reel = { dive: [['reef', 0, .27, null, [800, 860], 405, [440, 540]]], tale: [['shore', .22, .53, [545, 285], [800, 800], 405, [540, 1090]], ['beach', .47, .78, [945, 385], [800, 800], 405, [400, 640]], ['cave', .72, 1, [975, 318], [800, 800], 405, [690, 1000]]] };
+  // one film in two parts: the reef opens the page, the other paintings come after the pencil pages
+  const dive = (t, p, part) => {
+    const cuts = reel[part], sea = part === 'dive'; if (film.parentNode !== pins[part]) pins[part].prepend(film);
+    const come = sea ? 1 : clamp((scrollY + innerHeight - secs.tale.top) / innerHeight);
     const vert = world.W / world.H < 1.05, dark = ease(clamp((performance.now() - born) / 1900)); let spot = null;
     cuts.forEach(([k, a, b, hole, fx, fy, nx], i) => {
-      if (!ready[k]) return; const next = cuts[i + 1], grow = i ? clamp((p - a) / .085) : 1; if (i && grow <= 0) return;
+      if (!ready[k]) return; const next = cuts[i + 1], grow = i ? clamp((p - a) / .085) : come; if (i && grow <= 0) return;
       const nextIn = next && ready[next[0]] ? clamp((p - next[1]) / .085) : 0; if (nextIn >= 1) return;
       const q = clamp((p - a) / (b - a)), F = vert ? nx : fx;
-      let zoom = i ? lerp(1.16, 1, ease(grow)) : lerp(1.22, 1, dark) + p * .3, X = lerp(F[0], F[1], vert && i ? seg(q, .54, .82) : ease(q)), Y = fy;
-      if (vert && !i) { zoom *= 1.12; S.reef.dim = lerp(2.5, .5, ease(clamp(p * 9))); Y = lerp(520, 405, ease(clamp(p / .2))); }
+      let zoom = !sea ? lerp(1.16, 1, ease(grow)) : lerp(1.22, 1, dark) + p * .3, X = lerp(F[0], F[1], vert && !sea ? seg(q, .54, .82) : ease(q)), Y = fy;
+      if (vert && sea) { zoom *= 1.12; S.reef.dim = 2.5; Y = 520; }
       if (next) { const e = ease(clamp((p - next[1] + .035) / .12)); zoom += e * .38; X = lerp(X, next[3][0], e * .7); Y = lerp(Y, next[3][1], e * .7); }
       let clip = null; if (i && spot) { const [cx, cy] = spot(hole), R = Math.hypot(Math.max(cx, world.W - cx), Math.max(cy, world.H - cy)) * 1.03; clip = grow < 1 ? [cx, cy, Math.pow(grow, 1.7) * R] : null; if (clip) S[k]._c = clip; }
       const v = { zoom, fx: X, fy: Y, clip, p: q };
-      if (!i) { v.mid = 1; v.text = () => { if (!ntex) return; const o = ntex, u = p * 9, up = (1 - dark) * world.H * .12 - u * world.H * .16, z = 1 + u * .16; world.quad('name', o.x - (z - 1) * o.w / 2 - m.x * world.W * .004, o.y + up - (z - 1) * o.h / 2, o.w * z, o.h * z, { mode: 2, alpha: dark * clamp(1.6 - u * .95) }); }; }
+      if (sea) { v.mid = 1; v.text = () => { if (!ntex) return; const o = ntex, u = p * 15, up = (1 - dark) * world.H * .12 - u * world.H * .16, z = 1 + u * .16; world.quad('name', o.x - (z - 1) * o.w / 2 - m.x * world.W * .004, o.y + up - (z - 1) * o.h / 2, o.w * z, o.h * z, { mode: 2, alpha: dark * clamp(1.6 - u * .95) }); }; }
       spot = world.scene(S[k], v, t, m); S[k]._p = q;
       if (k === 'reef') for (const b of bub) { const y = ((b.y - t * b.s - p * b.r * .25) % 1 + 1) % 1, r = b.r * world.dpr; world.quad('bub', (b.x + Math.sin(t * .8 + b.p) * .008) * world.W - m.x * r * .9, y * (world.H + r * 2) - r, r, r, { alpha: .8 * dark }); }
       if (k === 'cave') for (const b of bub) { const r = (8 + b.r) * world.dpr * 1.5; world.quad('spark', (b.x + Math.sin(t * .3 + b.p) * .02) * world.W, ((b.y - t * b.s * .3) % 1 + 1) % 1 * world.H, r, r, { alpha: (.12 + .3 * Math.sin(t * 1.6 + b.p) ** 2) * (clip ? 0 : 1) }); }
     });
-    title.style.opacity = clamp(1 - p * 16) * dark; title.style.transform = `translate3d(0,${-p * 900}px,0)`; cue.style.opacity = clamp(1 - p * 30);
-    [[.3, vert2() ? .375 : .455], [.56, .705], [.81, 1.2]].forEach(([a, b], i) => { const o = seg(p, a, a + .035) * (1 - seg(p, b, b + .03)) * (ready[rest[i]] || 0); caps[i].style.opacity = o; caps[i].style.transform = `translate3d(0,${(1 - seg(p, a, a + .05)) * 70}px,0)`; });
+    if (sea) { const o = seg(p, .1, .14); praise.style.opacity = o; praise.style.transform = `translate3d(0,${(1 - ease(o)) * 60}px,0)`;
+    title.style.opacity = clamp(1 - p * 16) * dark; title.style.transform = `translate3d(0,${-p * 900}px,0)`; cue.style.opacity = clamp(1 - p * 30); return; }
+    wait1.style.opacity = ready.shore ? 0 : 1;
+    [[.305, vert2() ? .375 : .455], [.56, .705], [.81, 1.2]].forEach(([a, b], i) => { const o = seg(p, a, a + .035) * (1 - seg(p, b, b + .03)) * (ready[rest[i]] || 0); caps[i].style.opacity = o; caps[i].style.transform = `translate3d(0,${(1 - seg(p, a, a + .05)) * 70}px,0)`; });
   };
 
   /* ---------- 2. pencil to paint ---------- */
@@ -137,12 +142,13 @@ async function start() {
   if (location.hash) { const e = $(location.hash); if (e) e.scrollIntoView(); }
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const id = a.getAttribute('href').slice(1), el = document.getElementById(id); if (!el) return; e.preventDefault(); measure(); const k = Object.keys(secs).find(s => secs[s].el === el); scrollTo({ top: id === 'top' ? 0 : (k ? secs[k].top : el.offsetTop) + (id === 'paint' ? innerHeight * .75 : id === 'people' ? innerHeight * .15 : 2), behavior: 'auto' }); history.replaceState(null, '', '#' + id); });
 
-  let sp = P('dive'), pp2 = P('people'), on = true; const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; openBook().catch(() => {}); }), { rootMargin: '250% 0px' }); io.observe(bk);
+  let sp = P('dive'), sq = P('tale'), pp2 = P('people'), on = true; const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; openBook().catch(() => {}); }), { rootMargin: '250% 0px' }); io.observe(bk);
   // then fetch the rest in the order people scroll, so nothing is still loading when they arrive
   scenes.then(async () => { $$('img[loading=lazy]').forEach(i => { i.loading = 'eager'; }); await nap(300); await openBook().catch(() => {}); });
   const frame = ms => {
     requestAnimationFrame(frame); const t = ms / 1000; m.x = lerp(m.x, m.tx, .06); m.y = lerp(m.y, m.ty, .06);
-    if (seen('dive')) { sp = lerp(sp, P('dive'), .14); dive(t, sp); } else sp = P('dive');
+    if (seen('dive')) { sp = lerp(sp, P('dive'), .14); dive(t, sp * .27, 'dive'); } else sp = P('dive');
+    if (seen('tale')) { sq = lerp(sq, P('tale'), .14); dive(t, lerp(.305, 1, sq), 'tale'); } else sq = P('tale');
     if (seen('paint')) paint(P('paint'));
     if (seen('rough')) { const p = thru('rough'), w = innerWidth; films[0].style.transform = `rotate(-2.2deg) translate3d(${lerp(0, -(films[0].scrollWidth - w * 1.08), p)}px,0,0)`; films[1].style.transform = `rotate(-2.2deg) translate3d(${lerp(-(films[1].scrollWidth - w * 1.08), 0, p)}px,0,0)`; }
     if (seen('book')) readBook(P('book'), t);
